@@ -1,0 +1,124 @@
+"""Application configuration loader. Reads ``config/app_config.yaml``."""
+
+from __future__ import annotations
+
+import os
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, Field
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "app_config.yaml"
+
+_ENV_PATTERN = re.compile(r"\$\{([A-Z0-9_]+)\}")
+
+class LLMConfig(BaseModel):
+    model: str = "gpt-4"
+    base_url: str | None = None
+    api_version: str | None = None
+    deployment_name: str | None = None
+    temperature: float = 0.0
+    max_tokens: int = 2048
+    request_timeout_s: float = 30.0
+
+class MCPConfig(BaseModel):
+    weather_server: str
+    news_server: str
+    startup_timeout_s: float = 15.0
+
+class OpenMeteoConfig(BaseModel):
+    geocoding_url: str
+    forecast_url: str
+    timeout_s: float = 10.0
+    retries: int = 2
+    geocode_cache_size: int = 256
+
+class GNewsConfig(BaseModel):
+    base_url: str
+    api_key_env: str = "GNEWS_API_KEY"
+    timeout_s: float = 10.0
+    retries: int = 2
+    max_results_cap: int = 10
+
+class APIsConfig(BaseModel):
+    open_meteo: OpenMeteoConfig
+    gnews: GNewsConfig
+
+class AgentSpec(BaseModel):
+    name: str
+    instructions: str
+
+class AgentsConfig(BaseModel):
+    max_turns: int = 10
+    triage: AgentSpec
+    weather: AgentSpec
+    news: AgentSpec
+
+class EvaluationConfig(BaseModel):
+    dataset_path: str
+    results_dir: str
+    relevancy_threshold: float = 0.7
+    correctness_threshold: float = 0.5
+    judge_model: str = "gpt-4"
+
+class TracingConfig(BaseModel):
+    enabled: bool = True
+    exporters: list[str] = Field(default_factory=lambda: ["console"])
+    redact_outputs: bool = True
+    max_output_chars: int = 500
+
+class LoggingConfig(BaseModel):
+    level: str = "INFO"
+    format: str = "%(asctime)s %(name)s %(levelname)s %(message)s"
+
+class AppConfig(BaseModel):
+    llm: LLMConfig
+    mcp: MCPConfig
+    apis: APIsConfig
+    agents: AgentsConfig
+    evaluation: EvaluationConfig
+    tracing: TracingConfig
+    logging: LoggingConfig
+
+    @staticmethod
+    def project_path(relative: str) -> Path:
+        p = Path(relative)
+        return p if p.is_absolute() else PROJECT_ROOT / p
+
+def _expand_env(value: Any) -> Any:
+    if isinstance(value, str):
+        def repl(match: re.Match[str]) -> str:
+            var = match.group(1)
+            return os.environ.get(var, "")
+
+        return _ENV_PATTERN.sub(repl, value)
+    if isinstance(value, list):
+        return [_expand_env(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _expand_env(v) for k, v in value.items()}
+    return value
+
+@lru_cache(maxsize=1)
+def load_config(path: str | Path | None = None) -> AppConfig:
+    cfg_path = Path(path) if path else DEFAULT_CONFIG_PATH
+    if not cfg_path.exists():
+        raise FileNotFoundError(f"Config file not found: {cfg_path}")
+
+    with cfg_path.open("r", encoding="utf-8") as fh:
+        raw = yaml.safe_load(fh) or {}
+
+    expanded = _expand_env(raw)
+    return AppConfig.model_validate(expanded)
+
+def require_env(var_name: str) -> str:
+    val = os.environ.get(var_name, "").strip()
+    if not val:
+        raise RuntimeError(
+            f"Required environment variable '{var_name}' is not set. "
+            f"Add it to .env or export it in your shell."
+        )
+    return val

@@ -1,0 +1,92 @@
+[
+  {
+    "input": "What is the current weather in London?",
+    "expected_output": "The response should include the current temperature, humidity, wind speed, and weather description for London, UK.",
+    "category": "weather"
+  },
+  {
+    "input": "Give me a 3-day weather forecast for Tokyo.",
+    "expected_output": "The response should include a 3-day forecast for Tokyo with daily high/low temperatures, precipitation, and weather conditions for each day.",
+    "category": "weather"
+  },
+  {
+    "input": "Is it raining in New York right now?",
+    "expected_output": "The response should mention the current weather conditions in New York and clearly state whether it is raining or not based on the weather code.",
+    "category": "weather"
+  },
+  {
+    "input": "What is the temperature in Paris in Fahrenheit?",
+    "expected_output": "The response should include the current temperature in Paris converted to Fahrenheit degrees.",
+    "category": "weather"
+  },
+  {
+    "input": "5-day forecast for Berlin, Germany.",
+    "expected_output": "The response should include a 5-day weather forecast for Berlin with daily temperature highs and lows, precipitation amounts, and weather descriptions.",
+    "category": "weather"
+  },
+  {
+    "input": "What are the latest technology news headlines?",
+    "expected_output": "The response should list several recent technology news articles with titles, sources, and brief descriptions.",
+    "category": "news"
+  },
+  {
+    "input": "Search for news about artificial intelligence.",
+    "expected_output": "The response should list news articles related to artificial intelligence, each with a title, source name, publication date, and URL.",
+    "category": "news"
+  },
+  {
+    "input": "Top headlines in the United States.",
+    "expected_output": "The response should list top general news headlines for the United States with article titles, sources, and descriptions.",
+    "category": "news"
+  },
+  {
+    "input": "Find me news about climate change.",
+    "expected_output": "The response should list news articles about climate change with titles, source names, and publication dates.",
+    "category": "news"
+  },
+  {
+    "input": "What are the latest sports news?",
+    "expected_output": "The response should list recent sports news headlines with article titles, sources, and descriptions.",
+    "category": "news"
+  },
+  {
+    "input": "What is the weather in Sydney and the latest news from Australia?",
+    "expected_output": "The response should include current weather conditions for Sydney (temperature, humidity, wind, description) AND recent news headlines from Australia.",
+    "category": "mixed"
+  },
+  {
+    "input": "Tell me about the weather in Mumbai and top business news.",
+    "expected_output": "The response should include current weather for Mumbai and a list of recent business news headlines with sources.",
+    "category": "mixed"
+  },
+  {
+    "input": "Weather in a place called Xyzzyville.",
+    "expected_output": "The response should indicate that the location could not be found or is not recognized, and handle the error gracefully.",
+    "category": "edge_case"
+  },
+  {
+    "input": "What is the weather forecast for the next 7 days in Rome?",
+    "expected_output": "The response should include a 7-day weather forecast for Rome, Italy, with daily high and low temperatures, precipitation, and weather conditions.",
+    "category": "weather"
+  },
+  {
+    "input": "News about space exploration.",
+    "expected_output": "The response should list news articles about space exploration with titles, sources, dates, and brief descriptions.",
+    "category": "news"
+  },
+  {
+    "input": "Current weather in Cairo, Egypt.",
+    "expected_output": "The response should include the current temperature, humidity, wind speed, and weather description for Cairo, Egypt.",
+    "category": "weather"
+  },
+  {
+    "input": "Get me health news headlines.",
+    "expected_output": "The response should list recent health-related news headlines with article titles, sources, and descriptions.",
+    "category": "news"
+  },
+  {
+    "input": "What is the wind speed in Chicago right now?",
+    "expected_output": "The response should include the current wind speed in Chicago along with other weather data.",
+    "category": "weather"
+  }
+]
