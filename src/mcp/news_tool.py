@@ -1,10 +1,5 @@
-"""GNews.io News MCP Server.
-
-Provides tools for fetching top headlines and searching news articles using
-the GNews.io API (free tier: 100 requests/day). All tunables - timeouts,
-retries, max-results cap, base URL, API key env var - are read from
-``config/app_config.yaml`` via :mod:`src.config`.
-"""
+"""GNews.io News MCP. Provides tools for fetching top headlines and searching news articles using
+the GNews.io API (free tier: 100 requests/day)."""
 
 from __future__ import annotations
 
@@ -18,7 +13,6 @@ import httpx
 import truststore
 from mcp.server.fastmcp import FastMCP
 
-# Allow ``from config import ...`` when run as a subprocess script.
 _SRC_DIR = Path(__file__).resolve().parent.parent
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
@@ -49,7 +43,6 @@ VALID_LANGUAGES = [
 
 _http_client: httpx.AsyncClient | None = None
 
-
 def _get_client() -> httpx.AsyncClient:
     global _http_client
     if _http_client is None:
@@ -60,9 +53,8 @@ def _get_client() -> httpx.AsyncClient:
         )
     return _http_client
 
-
 async def _request_json(path: str, params: dict) -> dict:
-    """GET a GNews endpoint with retry + exponential backoff."""
+    """GET a GNews endpoint with retry."""
     url = f"{_gn.base_url}{path}"
     client = _get_client()
     last_error: Exception | None = None
@@ -80,7 +72,6 @@ async def _request_json(path: str, params: dict) -> dict:
                            attempt + 1, e, backoff)
             await asyncio.sleep(backoff)
     raise RuntimeError(f"GNews request failed after retries: {last_error}")
-
 
 def _format_articles(data: dict) -> str:
     articles = [
@@ -100,7 +91,6 @@ def _format_articles(data: dict) -> str:
     )
     return response.model_dump_json(indent=2)
 
-
 @mcp.tool()
 async def get_top_headlines(
     category: str = "general",
@@ -108,11 +98,10 @@ async def get_top_headlines(
     max_results: int = 5,
 ) -> str:
     """Get top news headlines by category and country.
-
     Args:
         category: News category. One of: general, world, nation, business,
                   technology, entertainment, sports, science, health.
-        country: Two-letter country code (e.g. "us", "gb", "de").
+        country: ex. "us", "gb", "de".
         max_results: Number of articles to return (1-10). Defaults to 5.
     """
     max_results = max(1, min(max_results, _gn.max_results_cap))
@@ -128,7 +117,6 @@ async def get_top_headlines(
     data = await _request_json("/top-headlines", params)
     return _format_articles(data)
 
-
 @mcp.tool()
 async def search_news(
     query: str,
@@ -136,10 +124,9 @@ async def search_news(
     max_results: int = 5,
 ) -> str:
     """Search for news articles by keyword query.
-
     Args:
         query: Search keywords (e.g. "climate change", "AI technology").
-        language: Two-letter language code (e.g. "en", "fr", "de"). Defaults to "en".
+        language: ex. "en", "fr", "de". Defaults to "en".
         max_results: Number of articles to return (1-10). Defaults to 5.
     """
     max_results = max(1, min(max_results, _gn.max_results_cap))
@@ -155,22 +142,15 @@ async def search_news(
     data = await _request_json("/search", params)
     return _format_articles(data)
 
-
 @mcp.tool()
 async def get_news_by_topic(topic: str, max_results: int = 5) -> str:
     """Get news articles about a specific topic.
-
-    Convenience wrapper around :func:`search_news` (English, default
-    sorting). Prefer ``search_news`` directly when you need to control the
-    language.
-
     Args:
         topic: Topic to search for (e.g. "artificial intelligence",
                "elections", "stock market", "space exploration").
         max_results: Number of articles to return (1-10). Defaults to 5.
     """
     return await search_news(query=topic, language="en", max_results=max_results)
-
 
 if __name__ == "__main__":
     mcp.run()

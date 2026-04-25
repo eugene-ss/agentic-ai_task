@@ -1,10 +1,7 @@
 """Open-Meteo Weather MCP Server.
 
 Provides tools for geocoding, current weather and weather forecasts using
-the free Open-Meteo API (no API key required). All tunables - timeouts,
-retries, cache size, endpoint URLs - are read from
-``config/app_config.yaml`` via :mod:`src.config`.
-"""
+the free Open-Meteo API (no API key required)."""
 
 from __future__ import annotations
 
@@ -20,7 +17,6 @@ import httpx
 import truststore
 from mcp.server.fastmcp import FastMCP
 
-# Allow ``from config import ...`` when run as a subprocess script.
 _SRC_DIR = Path(__file__).resolve().parent.parent
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
@@ -45,9 +41,8 @@ mcp = FastMCP("weather")
 
 _http_client: httpx.AsyncClient | None = None
 
-
 def _get_client() -> httpx.AsyncClient:
-    """Lazily create a process-wide AsyncClient with connection pooling."""
+    """AsyncClient with connection pooling."""
     global _http_client
     if _http_client is None:
         _http_client = httpx.AsyncClient(
@@ -57,9 +52,8 @@ def _get_client() -> httpx.AsyncClient:
         )
     return _http_client
 
-
 async def _request_json(url: str, params: dict) -> dict:
-    """GET ``url`` with retry + exponential backoff; return parsed JSON."""
+    """GET ``url`` with retry; return parsed JSON."""
     client = _get_client()
     last_error: Exception | None = None
     for attempt in range(_om.retries + 1):
@@ -77,7 +71,6 @@ async def _request_json(url: str, params: dict) -> dict:
             await asyncio.sleep(backoff)
     raise RuntimeError(f"Open-Meteo request failed after retries: {last_error}")
 
-
 WMO_WEATHER_CODES: dict[int, str] = {
     0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
     45: "Foggy", 48: "Depositing rime fog",
@@ -92,14 +85,11 @@ WMO_WEATHER_CODES: dict[int, str] = {
     95: "Thunderstorm", 96: "Thunderstorm with slight hail", 99: "Thunderstorm with heavy hail",
 }
 
-
 def _describe_weather_code(code: int) -> str:
     return WMO_WEATHER_CODES.get(code, f"Unknown ({code})")
 
-
 @lru_cache(maxsize=1)
 def _geocode_cache_box():
-    """Wrap an lru_cache around a function whose size is configured at runtime."""
     cache = {}
     cap = _om.geocode_cache_size
 
@@ -135,16 +125,13 @@ def _geocode_cache_box():
 
     return _do_geocode
 
-
 @mcp.tool()
 async def geocode_location(city_name: str) -> str:
     """Convert a city name to latitude/longitude coordinates.
-
     Args:
         city_name: Name of the city to geocode (e.g. "London", "New York").
     """
     return await _geocode_cache_box()(city_name)
-
 
 @mcp.tool()
 async def get_current_weather(
@@ -153,7 +140,6 @@ async def get_current_weather(
     units: str = "metric",
 ) -> str:
     """Get current weather conditions for a location.
-
     Args:
         latitude: Latitude of the location.
         longitude: Longitude of the location.
@@ -188,7 +174,6 @@ async def get_current_weather(
     )
     return payload.model_dump_json(indent=2)
 
-
 @mcp.tool()
 async def get_weather_forecast(
     latitude: float,
@@ -197,7 +182,6 @@ async def get_weather_forecast(
     units: str = "metric",
 ) -> str:
     """Get a multi-day weather forecast for a location.
-
     Args:
         latitude: Latitude of the location.
         longitude: Longitude of the location.
@@ -244,7 +228,6 @@ async def get_weather_forecast(
         days=forecast_days,
     )
     return response.model_dump_json(indent=2)
-
 
 if __name__ == "__main__":
     mcp.run()

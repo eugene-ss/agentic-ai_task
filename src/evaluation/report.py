@@ -16,6 +16,7 @@ class MetricScore(BaseModel):
     threshold: float
     passed: bool
     reason: str | None = None
+    evaluation_model: str | None = None
 
 class EvaluationTestCaseResult(BaseModel):
     id: int
@@ -42,8 +43,9 @@ class ThresholdsInfo(BaseModel):
     correctness: float
 
 class ConfigInfo(BaseModel):
-    judge_model: str
-    llm_model: str
+    judge_llm_model: str
+    judge_api_version: str | None = None
+    agent_llm_model: str
     thresholds: ThresholdsInfo
 
 class EvaluationSummary(BaseModel):

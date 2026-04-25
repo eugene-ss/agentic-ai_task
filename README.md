@@ -68,9 +68,8 @@ agentic-ai_task/
 
 - **Python 3.12+**
 - [**uv**](https://docs.astral.sh/uv/) package manager
-- An **OpenAI API key** (`dial-*`). To use an OpenAI-compatible third-party endpoint instead, set `OPENAI_BASE_URL` in `.env`; the SDK picks it up automatically.
+- An **OpenAI API key** (`dial-*`). To use an OpenAI-compatible third-party endpoint instead, set `OPENAI_BASE_URL` in `.env`.
 - A **GNews.io** API key (free at <https://gnews.io>) - required for the news agent
-- The Open-Meteo API requires no key
 
 ---
 
@@ -142,18 +141,21 @@ A single `AgentSession` is opened for the entire CLI session, so the two MCP sub
 uv run python src/evaluation/evaluate.py
 ```
 
+The DeepEval judge LLM is under `evaluation.judge:` in [`config/app_config.yaml`](config/app_config.yaml)
+(agent on `gpt-4`, judge on another model as `gpt-4.1-mini-2025-04-14`). Concurrency is throttled by `evaluation.max_concurrent`.
+
 For each of the 18 golden test cases:
 
-1. Sends the prompt through the same triage agent the CLI uses (single long-lived `AgentSession`).
+1. Sends the case through the same triage agent.
 2. Scores the response with two DeepEval metrics:
    - **Answer Relevancy** (`AnswerRelevancyMetric`, threshold from config)
    - **Correctness** (`GEval` against the expected output, threshold from config)
 3. Writes a fresh directory under `results/evaluations/<YYYYMMDD_HHMMSS>/` containing:
 
    ```
-   summary.json     # aggregate metrics validated by EvaluationSummary
+   summary.json             # aggregate metrics validated by EvaluationSummary
    evaluation_results.json  # per-case results validated by EvaluationTestCaseResult[]
-   run.log          # full plain-text log of the run
+   run.log                  # full plain-text log of the run
    ```
 
 `summary.json`:
@@ -162,8 +164,9 @@ For each of the 18 golden test cases:
 {
   "run_id": "20260424_143011",
   "config": {
-    "judge_model": "gpt-4",
-    "llm_model": "gpt-4",
+    "judge_llm_model": "gpt-5-2025-08-07",
+    "judge_api_version": "2025-01-01-preview",
+    "agent_llm_model": "gpt-4",
     "thresholds": {"relevancy": 0.7, "correctness": 0.5}
   },
   "dataset": {
@@ -180,8 +183,7 @@ For each of the 18 golden test cases:
 }
 ```
 
-`evaluation_results.json` is a list of objects, one per golden case, each with the input, expected output, actual output, both metric scores (with `reason`
-strings produced by the LLM judge), the run duration and any captured error.
+`evaluation_results.json` is a list of objects, one per golden case, each with the input, expected output, actual output, both metric scores (with `reason` and `evaluation_model` per metric), the run duration and any captured error.
 
 To add a new test case, append to
 [`src/evaluation/golden_dataset.json`](src/evaluation/golden_dataset.json).

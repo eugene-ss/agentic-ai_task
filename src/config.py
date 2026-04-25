@@ -17,7 +17,7 @@ DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "app_config.yaml"
 _ENV_PATTERN = re.compile(r"\$\{([A-Z0-9_]+)\}")
 
 class LLMConfig(BaseModel):
-    model: str = "gpt-4"
+    model: str | None = None
     base_url: str | None = None
     api_version: str | None = None
     deployment_name: str | None = None
@@ -58,12 +58,21 @@ class AgentsConfig(BaseModel):
     weather: AgentSpec
     news: AgentSpec
 
+class JudgeConfig(BaseModel):
+    """LLM settings for DeepEval judges."""
+    model: str | None = None
+    api_version: str | None = None
+    deployment_name: str | None = None
+    temperature: float = 0.0
+    max_tokens: int | None = None
+
 class EvaluationConfig(BaseModel):
     dataset_path: str
     results_dir: str
     relevancy_threshold: float = 0.7
     correctness_threshold: float = 0.5
-    judge_model: str = "gpt-4"
+    max_concurrent: int = 5
+    judge: JudgeConfig = Field(default_factory=JudgeConfig)
 
 class TracingConfig(BaseModel):
     enabled: bool = True

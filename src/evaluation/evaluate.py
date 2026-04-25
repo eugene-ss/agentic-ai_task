@@ -5,7 +5,7 @@ Runs the agent on a golden dataset and evaluates responses using:
   1. Answer Relevancy - does the response address the user's question?
   2. GEval Correctness - does the response contain the expected information?
 
-Outputs are written under ``results/evaluations/``."""
+Outputs are under ``results/evaluations/``."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from config import load_config
 _CFG = load_config()
 
 from deepeval import evaluate
-from deepeval.evaluate.configs import DisplayConfig, ErrorConfig
+from deepeval.evaluate.configs import AsyncConfig, DisplayConfig, ErrorConfig
 from deepeval.metrics import AnswerRelevancyMetric, GEval
 from deepeval.models import AzureOpenAIModel
 from deepeval.test_case import LLMTestCase, LLMTestCaseParams
@@ -96,26 +96,29 @@ async def _collect_agent_responses(dataset: list[dict]) -> list[tuple[str, float
     return out
 
 def _build_judge():
-    # Return a judge model passed to every DeepEval metric
-    api_version = (_CFG.llm.api_version or "").strip()
+    j = _CFG.evaluation.judge
+    api_version = (j.api_version or "").strip()
     if not api_version:
-        return _CFG.evaluation.judge_model
+        return j.model
 
     base_url = (_CFG.llm.base_url or "").strip()
     if not base_url:
         raise RuntimeError(
-            "llm.base_url is required when llm.api_version is set"
+            "llm.base_url is required when evaluation.judge.api_version is set"
         )
-    deployment = (
-        _CFG.llm.deployment_name or _CFG.evaluation.judge_model
-    ).strip()
+
+    generation_kwargs: dict = {}
+    if j.max_tokens:
+        generation_kwargs["max_tokens"] = j.max_tokens
+
     return AzureOpenAIModel(
-        model=_CFG.evaluation.judge_model,
-        deployment_name=deployment,
+        model=j.model,
+        deployment_name=(j.deployment_name or j.model).strip(),
         api_key=os.environ["OPENAI_API_KEY"],
         base_url=base_url.rstrip("/"),
         api_version=api_version,
-        temperature=_CFG.llm.temperature,
+        temperature=j.temperature,
+        generation_kwargs=generation_kwargs or None,
     )
 
 def _build_metrics() -> tuple[AnswerRelevancyMetric, GEval]:
@@ -149,6 +152,7 @@ def _extract_metric(metric_name: str, metrics_data) -> MetricScore | None:
                 threshold=md.threshold,
                 passed=bool(md.success),
                 reason=getattr(md, "reason", None),
+                evaluation_model=getattr(md, "evaluation_model", None),
             )
     return None
 
@@ -189,6 +193,7 @@ def run_evaluation() -> EvaluationSummary:
             metrics=[relevancy, correctness],
             display_config=DisplayConfig(print_results=False, show_indicator=False),
             error_config=ErrorConfig(ignore_errors=True, skip_on_missing_params=True),
+            async_config=AsyncConfig(max_concurrent=_CFG.evaluation.max_concurrent),
         )
 
         per_case_results: list[EvaluationTestCaseResult] = []
@@ -249,8 +254,9 @@ def run_evaluation() -> EvaluationSummary:
         summary = EvaluationSummary(
             run_id=run_id,
             config=ConfigInfo(
-                judge_model=_CFG.evaluation.judge_model,
-                llm_model=_CFG.llm.model,
+                judge_llm_model=_CFG.evaluation.judge.model,
+                judge_api_version=_CFG.evaluation.judge.api_version,
+                agent_llm_model=_CFG.llm.model,
                 thresholds=ThresholdsInfo(
                     relevancy=_CFG.evaluation.relevancy_threshold,
                     correctness=_CFG.evaluation.correctness_threshold,
