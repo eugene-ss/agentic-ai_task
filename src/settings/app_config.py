@@ -1,4 +1,4 @@
-"""Application configuration loader. Reads ``config/app_config.yaml``."""
+"""Loads ``config/app_config.yaml`` into Pydantic models."""
 from __future__ import annotations
 
 import os
@@ -10,7 +10,8 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+PROJECT_ROOT = _PROJECT_ROOT
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "app_config.yaml"
 
 _ENV_PATTERN = re.compile(r"\$\{([A-Z0-9_]+)\}")

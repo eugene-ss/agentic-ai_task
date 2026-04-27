@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
-from config import load_config
+from settings import load_config
 
 _CTRL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
@@ -23,7 +23,7 @@ class GuardrailViolation(RuntimeError):
         "Please rephrase and remove potentially unsafe content."
     )
 
-    def __str__(self) -> str:  # pragma: no cover - trivial formatter
+    def __str__(self) -> str:
         return f"GUARDRAIL[{self.stage}:{self.code}] {self.reason}"
 
 def _cfg():

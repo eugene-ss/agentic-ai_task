@@ -15,7 +15,7 @@ from opentelemetry.sdk.trace.export import (
     SimpleSpanProcessor,
 )
 
-from config import TracingConfig, load_config
+from settings import TracingConfig, load_config
 
 logger = logging.getLogger(__name__)
 

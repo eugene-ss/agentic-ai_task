@@ -27,7 +27,7 @@ load_dotenv(_PROJECT_ROOT / ".env", override=True)
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from config import load_config
+from settings import load_config
 
 _CFG = load_config()
 
@@ -48,7 +48,7 @@ from evaluation.report import (
     MetricSummary,
     ThresholdsInfo,
 )
-from guardrails import sanitize_for_log, validate_json_write
+from security import sanitize_for_log, validate_json_write
 
 logger = logging.getLogger("evaluate")
 

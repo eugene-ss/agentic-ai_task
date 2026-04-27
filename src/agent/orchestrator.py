@@ -16,8 +16,8 @@ from agents import (
 from agents.mcp import MCPServerStdio
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 
-from config import AppConfig, load_config, require_env
-from guardrails import (
+from settings import AppConfig, load_config, require_env
+from security import (
     validate_llm_output,
     validate_message_history,
     validate_user_input,

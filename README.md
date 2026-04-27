@@ -42,7 +42,8 @@ agentic-ai_task/
 ├── results/
 │   └── evaluations/<run_id>/       # Structured JSON reports
 ├── src/
-│   ├── config.py                   # Pydantic config loader (read once, cached)
+│   ├── settings/                   # YAML + env app settings (cached load_config)
+│   ├── security/                   # Guardrails (validation + log redaction)
 │   ├── main.py                     # User entrypoint
 │   ├── agent/
 │   │   ├── orchestrator.py         # Triage + Weather + News agents, AgentSession

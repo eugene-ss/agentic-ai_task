@@ -18,8 +18,8 @@ def _bootstrap() -> None:
 async def _interactive_loop() -> None:
     from agent.orchestrator import AgentSession
     from agent.tracing import install_tracing
-    from config import load_config
-    from guardrails import GuardrailViolation, validate_user_input
+    from settings import load_config
+    from security import GuardrailViolation, validate_user_input
 
     cfg = load_config()
     logging.basicConfig(level=cfg.logging.level, format=cfg.logging.format)

@@ -16,8 +16,8 @@ _SRC_DIR = Path(__file__).resolve().parent.parent
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from config import load_config, require_env
-from guardrails import validate_tool_output, validate_url
+from settings import load_config, require_env
+from security import validate_tool_output, validate_url
 from model.schemas import NewsArticle, NewsResponse
 
 logging.basicConfig(level=logging.INFO)
