@@ -6,7 +6,6 @@ Runs the agent on a golden dataset and evaluates responses using:
   2. GEval Correctness - does the response contain the expected information?
 
 Outputs are under ``results/evaluations/``."""
-
 from __future__ import annotations
 
 import asyncio
@@ -22,8 +21,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 _HERE = Path(__file__).resolve()
-_SRC_DIR = _HERE.parent.parent           # .../src
-_PROJECT_ROOT = _SRC_DIR.parent          # repo root
+_SRC_DIR = _HERE.parent.parent
+_PROJECT_ROOT = _SRC_DIR.parent
 load_dotenv(_PROJECT_ROOT / ".env", override=True)
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
@@ -49,6 +48,7 @@ from evaluation.report import (
     MetricSummary,
     ThresholdsInfo,
 )
+from guardrails import sanitize_for_log, validate_json_write
 
 logger = logging.getLogger("evaluate")
 
@@ -82,12 +82,12 @@ async def _collect_agent_responses(dataset: list[dict]) -> list[tuple[str, float
     async with AgentSession(_CFG) as session:
         for i, item in enumerate(dataset):
             query = item["input"]
-            logger.info("[%d/%d] Running: %s", i + 1, len(dataset), query)
+            logger.info("[%d/%d] Running: %s", i + 1, len(dataset), sanitize_for_log(query))
             start = time.perf_counter()
             try:
                 response, _ = await session.run(query)
                 error = None
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 logger.exception("test case failed")
                 response = f"Error: {e}"
                 error = str(e)
@@ -157,6 +157,7 @@ def _extract_metric(metric_name: str, metrics_data) -> MetricScore | None:
     return None
 
 def _write_json(path: Path, payload: dict | list) -> None:
+    validate_json_write(path.name, payload)
     with path.open("w", encoding="utf-8") as fh:
         json.dump(payload, fh, indent=2, ensure_ascii=False)
 

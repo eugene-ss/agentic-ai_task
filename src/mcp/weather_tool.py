@@ -2,7 +2,6 @@
 
 Provides tools for geocoding, current weather and weather forecasts using
 the free Open-Meteo API (no API key required)."""
-
 from __future__ import annotations
 
 import asyncio
@@ -21,8 +20,9 @@ _SRC_DIR = Path(__file__).resolve().parent.parent
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from config import load_config  # noqa: E402
-from model.schemas import (  # noqa: E402
+from config import load_config
+from guardrails import validate_tool_output
+from model.schemas import (
     DailyForecast,
     GeoLocation,
     WeatherData,
@@ -131,7 +131,8 @@ async def geocode_location(city_name: str) -> str:
     Args:
         city_name: Name of the city to geocode (e.g. "London", "New York").
     """
-    return await _geocode_cache_box()(city_name)
+    payload = await _geocode_cache_box()(city_name)
+    return validate_tool_output("weather.geocode_location", payload)
 
 @mcp.tool()
 async def get_current_weather(
@@ -172,7 +173,10 @@ async def get_current_weather(
         weather_code=weather_code,
         weather_description=_describe_weather_code(weather_code),
     )
-    return payload.model_dump_json(indent=2)
+    return validate_tool_output(
+        "weather.get_current_weather",
+        payload.model_dump_json(indent=2),
+    )
 
 @mcp.tool()
 async def get_weather_forecast(
@@ -188,7 +192,7 @@ async def get_weather_forecast(
         days: Number of forecast days (1-16). Defaults to 5.
         units: Unit system - "metric" (Celsius, km/h) or "imperial" (Fahrenheit, mph).
     """
-    days = max(1, min(days, 16))
+    days = max(1, min(int(days), 16))
     temperature_unit = "fahrenheit" if units == "imperial" else "celsius"
     wind_speed_unit = "mph" if units == "imperial" else "kmh"
 
@@ -227,7 +231,10 @@ async def get_weather_forecast(
         temperature_unit="\u00b0F" if units == "imperial" else "\u00b0C",
         days=forecast_days,
     )
-    return response.model_dump_json(indent=2)
+    return validate_tool_output(
+        "weather.get_weather_forecast",
+        response.model_dump_json(indent=2),
+    )
 
 if __name__ == "__main__":
     mcp.run()

@@ -14,14 +14,13 @@ You: What's the weather in London and the latest tech news?
 ```
 
 A **Triage Agent** decides this is a mixed question, hands the weather part off to a **Weather Agent** (which calls the Open-Meteo API via its MCP
-server), then hands the news part off to a **News Agent** (which calls the GNews.io API via its MCP server), and finally returns one coherent answer.
+server), then hands the news part off to a **News Agent** (which calls the GNews.io API via its MCP server) and finally returns the answer.
 Every routing decision, tool call and LLM completion is captured as an OpenTelemetry.
 
 ---
 
 ## 2. Architecture
 
-The layers:
 
 | Layer | Components | Responsibility |
 |---|---|---|
@@ -39,7 +38,7 @@ emails, phone numbers), truncates outputs, and exports to the configured sinks.
 ```
 agentic-ai_task/
 ├── config/
-│   └── app_config.yaml             # Single source of truth for all application
+│   └── app_config.yaml             # Application configuration properties
 ├── results/
 │   └── evaluations/<run_id>/       # Structured JSON reports
 ├── src/
@@ -47,7 +46,7 @@ agentic-ai_task/
 │   ├── main.py                     # User entrypoint
 │   ├── agent/
 │   │   ├── orchestrator.py         # Triage + Weather + News agents, AgentSession
-│   │   └── tracing.py              # Agents SDK -> OpenTelemetry bridge + redaction
+│   │   └── tracing.py              # Agents -> OpenTelemetry bridge + redaction
 │   ├── mcp/
 │   │   ├── weather_tool.py         # Open-Meteo MCP server (geocode + weather)
 │   │   └── news_tool.py            # GNews.io MCP server (headlines + search)
@@ -142,7 +141,7 @@ uv run python src/evaluation/evaluate.py
 ```
 
 The DeepEval judge LLM is under `evaluation.judge:` in [`config/app_config.yaml`](config/app_config.yaml)
-(agent on `gpt-4`, judge on another model as `gpt-4.1-mini-2025-04-14`). Concurrency is throttled by `evaluation.max_concurrent`.
+(agents on `gpt-4`, judge on another model: `gpt-4.1-mini-2025-04-14`). Concurrency is throttled by `evaluation.max_concurrent`.
 
 For each of the 18 golden test cases:
 
@@ -212,7 +211,7 @@ each weather tool (messy interface, hides the chain); a hardcoded city -> coordi
 ### 8.3 DeepEval (vs. RAGAS / human)
 
 DeepEval gives us LLM-as-judge metrics that handle natural-language outputs gracefully - exactly what we need for prose responses about weather and
-news. The two-metric combo (Answer Relevancy + GEval Correctness) covers "did it answer the question?" and "did it answer it correctly?". RAGAS is
+news. The two-metric approach (Answer Relevancy + GEval Correctness) covers "did it answer the question?" and "did it answer it correctly?". RAGAS is
 RAG-specific; human eval doesn't scale.
 
 ### 8.4 OpenTelemetry (vs. Langfuse)
@@ -234,8 +233,15 @@ We chose OTel for its zero-extra-dependency footprint and standards-based upgrad
 
 | Concern | Status | Notes |
 |---|---|---|
-| Prompt-injection via tool output | **Mitigated** | System prompts explicitly warn the agents to treat article and weather payloads as untrusted data. Strong defence-in-depth would add an output-side moderation pass - **next step**. |
+| Prompt-injection via user input | **Addressed** | Hard-block guardrails validate user input before `Runner.run(...)` and reject known injection patterns, oversized payloads, and control characters. |
+| Prompt-injection via tool output | **Addressed** | Tool outputs are size-checked and sanitized before being returned to the LLM. |
+| Unsafe LLM output leakage | **Addressed** | Final LLM output is validated before CLI print and before conversation history persistence. |
+| Sensitive logging | **Addressed** | Query logging in evaluation is redacted via `sanitize_for_log(...)`; tracing output remains redacted/truncated. |
 | TLS verification | **Addressed** | `httpx` uses `truststore` + the system trust store. |
+
+Guardrail policy lives under `security.guardrails` in
+[`config/app_config.yaml`](config/app_config.yaml). When enabled, violations
+return a safe refusal message instead of passing through to tools or the LLM.
 
 ### 9.2 Performance / Scalability / Reliability
 

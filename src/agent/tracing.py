@@ -1,5 +1,4 @@
 """OpenTelemetry observability for the agent orchestrator."""
-
 from __future__ import annotations
 
 import json
@@ -21,10 +20,10 @@ from config import TracingConfig, load_config
 logger = logging.getLogger(__name__)
 
 _REDACTION_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"sk-[A-Za-z0-9_\-]{16,}"), "[REDACTED_API_KEY]"),
     (re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
-    (re.compile(r"\b\+?\d[\d\s\-().]{8,}\d\b"), "[REDACTED_PHONE]"),
+    (re.compile(r"\b\+?\d{1,3}[\s\-()]?\d{2,4}[\s\-()]?\d{3,4}[\s\-()]?\d{3,4}\b"), "[REDACTED_PHONE]"),
 ]
+_GUARDRAIL_ERROR_RE = re.compile(r"GUARDRAIL\[(?P<stage>[^:]+):(?P<code>[^\]]+)\]")
 
 def _redact(text: str) -> str:
     for pattern, replacement in _REDACTION_PATTERNS:
@@ -109,7 +108,13 @@ class OtelTracingProcessor(TracingProcessor):
         if otel_span:
             if span.error:
                 otel_span.set_attribute("error", True)
-                otel_span.set_attribute("error.message", str(span.error.message))
+                message = str(span.error.message)
+                otel_span.set_attribute("error.message", message)
+                match = _GUARDRAIL_ERROR_RE.search(message)
+                if match:
+                    otel_span.set_attribute("guardrail.blocked", True)
+                    otel_span.set_attribute("guardrail.stage", match.group("stage"))
+                    otel_span.set_attribute("guardrail.code", match.group("code"))
             if hasattr(span_data, "output") and span_data.output:
                 otel_span.set_attribute("output", self._sanitize_output(span_data.output))
             otel_span.end()

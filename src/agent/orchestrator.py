@@ -1,6 +1,5 @@
 """Triage orchestrator: a router agent delegates to specialist Weather and
 News agents, each backed by its own MCP."""
-
 from __future__ import annotations
 
 import os
@@ -18,6 +17,11 @@ from agents.mcp import MCPServerStdio
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 
 from config import AppConfig, load_config, require_env
+from guardrails import (
+    validate_llm_output,
+    validate_message_history,
+    validate_user_input,
+)
 
 _python_exe = sys.executable
 _openai_client_configured = False
@@ -141,15 +145,18 @@ class AgentSession:
         if self._triage is None:
             raise RuntimeError("AgentSession must be used as an async context manager")
 
+        safe_query = validate_user_input(query)
         input_messages = list(message_history) if message_history else []
-        input_messages.append({"role": "user", "content": query})
+        input_messages.append({"role": "user", "content": safe_query})
 
         result = await Runner.run(
             self._triage,
             input_messages,
             max_turns=self.cfg.agents.max_turns,
         )
-        return result.final_output, result.to_input_list()
+        safe_output = validate_llm_output(result.final_output)
+        safe_history = validate_message_history(result.to_input_list())
+        return safe_output, safe_history
 
 async def run_query(
     query: str,

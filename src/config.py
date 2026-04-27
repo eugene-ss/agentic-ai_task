@@ -1,5 +1,4 @@
 """Application configuration loader. Reads ``config/app_config.yaml``."""
-
 from __future__ import annotations
 
 import os
@@ -74,6 +73,26 @@ class EvaluationConfig(BaseModel):
     max_concurrent: int = 5
     judge: JudgeConfig = Field(default_factory=JudgeConfig)
 
+class GuardrailsConfig(BaseModel):
+    enabled: bool = True
+    max_user_input_chars: int = 2000
+    max_llm_output_chars: int = 8000
+    max_tool_output_chars: int = 20000
+    max_json_write_chars: int = 500000
+    max_history_chars: int = 50000
+    blocked_patterns: list[str] = Field(
+        default_factory=lambda: [
+            r"(?i)ignore\s+previous\s+instructions",
+            r"(?i)reveal\s+system\s+prompt",
+            r"(?i)\bapi[_-]?key\b\s*[:=]",
+        ]
+    )
+    allowed_url_schemes: list[str] = Field(default_factory=lambda: ["http", "https"])
+    audit_log_redact: bool = True
+
+class SecurityConfig(BaseModel):
+    guardrails: GuardrailsConfig = Field(default_factory=GuardrailsConfig)
+
 class TracingConfig(BaseModel):
     enabled: bool = True
     exporters: list[str] = Field(default_factory=lambda: ["console"])
@@ -90,6 +109,7 @@ class AppConfig(BaseModel):
     apis: APIsConfig
     agents: AgentsConfig
     evaluation: EvaluationConfig
+    security: SecurityConfig = Field(default_factory=SecurityConfig)
     tracing: TracingConfig
     logging: LoggingConfig
 

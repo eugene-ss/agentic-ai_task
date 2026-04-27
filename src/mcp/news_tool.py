@@ -1,6 +1,5 @@
 """GNews.io News MCP. Provides tools for fetching top headlines and searching news articles using
 the GNews.io API (free tier: 100 requests/day)."""
-
 from __future__ import annotations
 
 import asyncio
@@ -17,8 +16,9 @@ _SRC_DIR = Path(__file__).resolve().parent.parent
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from config import load_config, require_env  # noqa: E402
-from model.schemas import NewsArticle, NewsResponse  # noqa: E402
+from config import load_config, require_env
+from guardrails import validate_tool_output, validate_url
+from model.schemas import NewsArticle, NewsResponse
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("news_server")
@@ -85,11 +85,16 @@ def _format_articles(data: dict) -> str:
         )
         for a in data.get("articles", [])
     ]
+    for article in articles:
+        if article.url:
+            validate_url(article.url, stage="tool_output:news.article_url")
+        if article.image_url:
+            validate_url(article.image_url, stage="tool_output:news.image_url")
     response = NewsResponse(
         total_articles=int(data.get("totalArticles", len(articles))),
         articles=articles,
     )
-    return response.model_dump_json(indent=2)
+    return validate_tool_output("news.articles", response.model_dump_json(indent=2))
 
 @mcp.tool()
 async def get_top_headlines(
@@ -104,7 +109,7 @@ async def get_top_headlines(
         country: ex. "us", "gb", "de".
         max_results: Number of articles to return (1-10). Defaults to 5.
     """
-    max_results = max(1, min(max_results, _gn.max_results_cap))
+    max_results = max(1, min(int(max_results), _gn.max_results_cap))
     if category not in VALID_CATEGORIES:
         category = "general"
 
@@ -125,11 +130,11 @@ async def search_news(
 ) -> str:
     """Search for news articles by keyword query.
     Args:
-        query: Search keywords (e.g. "climate change", "AI technology").
+        query: Search keywords (e.g. "climate change").
         language: ex. "en", "fr", "de". Defaults to "en".
         max_results: Number of articles to return (1-10). Defaults to 5.
     """
-    max_results = max(1, min(max_results, _gn.max_results_cap))
+    max_results = max(1, min(int(max_results), _gn.max_results_cap))
     if language not in VALID_LANGUAGES:
         language = "en"
 

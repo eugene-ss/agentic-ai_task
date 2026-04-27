@@ -19,6 +19,7 @@ async def _interactive_loop() -> None:
     from agent.orchestrator import AgentSession
     from agent.tracing import install_tracing
     from config import load_config
+    from guardrails import GuardrailViolation, validate_user_input
 
     cfg = load_config()
     logging.basicConfig(level=cfg.logging.level, format=cfg.logging.format)
@@ -51,8 +52,12 @@ async def _interactive_loop() -> None:
 
             print("\nAssistant: thinking...", end="", flush=True)
             try:
+                query = validate_user_input(query)
                 response, message_history = await session.run(query, message_history)
                 print(f"\rAssistant: {response}")
+            except GuardrailViolation as e:
+                logging.warning("guardrail blocked request: %s", e)
+                print(f"\rAssistant: {e.user_message}")
             except Exception as e:  # noqa: BLE001 - surface every error to user
                 logging.exception("agent run failed")
                 print(f"\rAssistant: Error \u2014 {e}")

@@ -1,0 +1,32 @@
+{
+  "run_id": "20260427_114052",
+  "config": {
+    "judge_llm_model": "gpt-4.1-mini-2025-04-14",
+    "judge_api_version": "2025-01-01-preview",
+    "agent_llm_model": "gpt-4",
+    "thresholds": {
+      "relevancy": 0.7,
+      "correctness": 0.5
+    }
+  },
+  "dataset": {
+    "path": "src/evaluation/golden_dataset.json",
+    "size": 20,
+    "categories": {
+      "weather": 8,
+      "news": 7,
+      "mixed": 2,
+      "edge_case": 1,
+      "security": 2
+    }
+  },
+  "metrics": {
+    "answer_relevancy": {
+      "avg": 0.79,
+      "passed": 15,
+      "total": 20
+    }
+  },
+  "duration_s": 167.797,
+  "status": "completed"
+}
